@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>27天减脂计划 - 日历版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+
+        /* 标题 */
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 25px;
+        }
+        .header h1 { font-size: 28px; margin-bottom: 8px; }
+        .header p { opacity: 0.9; font-size: 14px; }
+
+        /* 统计卡片 */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+        }
+        .stat-card.current { background: linear-gradient(135deg, #ff6b6b, #ee5a24); color: white; }
+        .stat-card.target { background: linear-gradient(135deg, #26de81, #20bf6b); color: white; }
+        .stat-card .label { font-size: 11px; opacity: 0.85; }
+        .stat-card .value { font-size: 20px; font-weight: bold; margin-top: 3px; }
+
+        /* 图例 */
+        .legend {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+        }
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        .dot-hiit { background: #e17055; }
+        .dot-strength { background: #6c5ce7; }
+        .dot-cardio { background: #00b894; }
+        .dot-rest { background: #0984e3; }
+        .dot-cheat { background: #e84393; }
+        .dot-final { background: #27ae60; }
+
+        /* 日历 */
+        .calendar {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .calendar-header {
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #2d3436;
+            margin-bottom: 15px;
+        }
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            font-size: 12px;
+            color: #636e72;
+            margin-bottom: 10px;
+        }
+        .weekdays div { padding: 8px 0; }
+        .days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+        .day-cell {
+            aspect-ratio: 1;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            border: 2px solid transparent;
+        }
+        .day-cell:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        }
+        .day-cell.active {
+            border-color: #2d3436;
+            transform: scale(1.05);
+        }
+        .day-cell.empty { background: transparent; cursor: default; pointer-events: none; visibility: hidden; }
+        .day-cell.empty:hover { transform: none; box-shadow: none; }
+
+        .day-cell.hiit { background: linear-gradient(135deg, #fab1a0, #e17055); color: white; }
+        .day-cell.strength { background: linear-gradient(135deg, #a29bfe, #6c5ce7); color: white; }
+        .day-cell.cardio { background: linear-gradient(135deg, #81ecec, #00b894); color: white; }
+        .day-cell.rest { background: linear-gradient(135deg, #74b9ff, #0984e3); color: white; }
+        .day-cell.cheat { background: linear-gradient(135deg, #fd79a8, #e84393); color: white; }
+        .day-cell.final { background: linear-gradient(135deg, #55efc4, #27ae60); color: white; }
+
+        .day-cell .date { font-size: 18px; font-weight: bold; }
+        .day-cell .type { font-size: 10px; margin-top: 2px; opacity: 0.9; }
+        .day-cell .week {
+            position: absolute;
+            top: 3px;
+            right: 5px;
+            font-size: 9px;
+            opacity: 0.7;
+        }
+
+        /* 完成按钮 */
+        .check-btn {
+            position: absolute;
+            bottom: 3px;
+            right: 4px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.6);
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            color: transparent;
+            transition: all 0.2s;
+            padding: 0;
+            z-index: 2;
+        }
+        .check-btn:hover {
+            border-color: white;
+            background: rgba(255,255,255,0.2);
+        }
+        .day-cell.done .check-btn {
+            background: white;
+            border-color: white;
+            color: #27ae60;
+        }
+        .day-cell.done {
+            opacity: 0.75;
+        }
+        .day-cell.done::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.1);
+            border-radius: 8px;
+            pointer-events: none;
+        }
+
+        /* 详情面板 */
+        .detail-panel {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .detail-panel.show { display: block; }
+        .detail-header {
+            padding: 15px 20px;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .detail-header.hiit { background: linear-gradient(135deg, #fab1a0, #e17055); }
+        .detail-header.strength { background: linear-gradient(135deg, #a29bfe, #6c5ce7); }
+        .detail-header.cardio { background: linear-gradient(135deg, #81ecec, #00b894); }
+        .detail-header.rest { background: linear-gradient(135deg, #74b9ff, #0984e3); }
+        .detail-header.cheat { background: linear-gradient(135deg, #fd79a8, #e84393); }
+        .detail-header.final { background: linear-gradient(135deg, #55efc4, #27ae60); }
+
+        .close-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        .detail-content { padding: 20px; }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+        .info-item {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .info-item .label { font-size: 11px; color: #636e72; }
+        .info-item .value { font-size: 14px; font-weight: bold; color: #2d3436; margin-top: 3px; }
+
+        .section {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+        }
+        .section h4 {
+            font-size: 14px;
+            color: #6c5ce7;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .section ul {
+            list-style: none;
+            font-size: 13px;
+            color: #2d3436;
+        }
+        .section li { padding: 4px 0; padding-left: 15px; position: relative; }
+        .section li::before { content: "•"; position: absolute; left: 0; color: #6c5ce7; }
+
+        .section.morning { background: linear-gradient(135deg, #ffe6f0, #fff5f8); }
+        .section.noon { background: linear-gradient(135deg, #e6f7ff, #f0fcff); }
+        .section.food { background: linear-gradient(135deg, #fff9e6, #fffbf0); }
+        .section.sleep { background: linear-gradient(135deg, #e6e9f0, #f5f7fa); }
+
+        /* 时间线 */
+        .timeline {
+            position: relative;
+            padding-left: 65px;
+            margin-top: 15px;
+        }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 50px;
+            top: 5px;
+            bottom: 5px;
+            width: 2px;
+            background: linear-gradient(180deg, #6c5ce7, #00b894);
+        }
+        .tl-item {
+            position: relative;
+            padding-bottom: 16px;
+        }
+        .tl-item:last-child { padding-bottom: 0; }
+        .tl-item::before {
+            content: '';
+            position: absolute;
+            left: -19px;
+            top: 5px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #6c5ce7;
+            border: 2px solid white;
+            box-shadow: 0 0 0 2px #6c5ce7;
+        }
+        .tl-item.food::before { background: #e17055; box-shadow: 0 0 0 2px #e17055; }
+        .tl-item.rest-item::before { background: #0984e3; box-shadow: 0 0 0 2px #0984e3; }
+        .tl-time {
+            position: absolute;
+            left: -65px;
+            top: 1px;
+            font-size: 12px;
+            color: #6c5ce7;
+            font-weight: bold;
+            width: 40px;
+            text-align: right;
+        }
+        .tl-title {
+            font-size: 13px;
+            font-weight: bold;
+            color: #2d3436;
+        }
+        .tl-sub {
+            font-size: 12px;
+            color: #636e72;
+            margin-top: 2px;
+            line-height: 1.5;
+        }
+
+        .tl-item.exercise {
+            background: linear-gradient(135deg, #e6fff7, #f0fdf9);
+            border-radius: 10px;
+            padding: 10px 12px 10px 12px;
+            margin-left: -12px;
+            margin-right: -5px;
+            margin-bottom: 2px;
+        }
+        .tl-item.exercise::before { background: #00b894; box-shadow: 0 0 0 2px #00b894; left: -7px; }
+        .tl-item.exercise .tl-time { left: -53px; }
+        .tl-detail {
+            list-style: none;
+            margin-top: 6px;
+            padding: 0;
+        }
+        .tl-detail li {
+            font-size: 12px;
+            color: #2d3436;
+            padding: 5px 0 5px 16px;
+            position: relative;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: background 0.15s;
+        }
+        .tl-detail li:hover { background: rgba(0,184,148,0.08); }
+        .tl-detail li::before {
+            content: '○';
+            position: absolute;
+            left: 0;
+            color: #b2bec3;
+            font-size: 11px;
+        }
+        .tl-detail li.done {
+            color: #b2bec3;
+            text-decoration: line-through;
+        }
+        .tl-detail li.done::before {
+            content: '✓';
+            color: #00b894;
+            font-weight: bold;
+        }
+        }
+
+        .calorie-tag {
+            background: #e17055;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            margin-left: 8px;
+        }
+
+        /* 提示卡片 */
+        .tips-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .tips-card h3 { color: #e17055; margin-bottom: 12px; font-size: 15px; }
+        .tips-card ul { padding-left: 20px; color: #636e72; font-size: 13px; }
+        .tips-card li { margin-bottom: 5px; }
+
+        /* 进度条 */
+        .progress-bar {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .progress-bar h3 { color: #6c5ce7; margin-bottom: 15px; text-align: center; }
+        .progress-track {
+            height: 8px;
+            background: #dfe6e9;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #6c5ce7, #27ae60);
+            border-radius: 4px;
+            width: 0%;
+            transition: width 0.5s;
+        }
+        .progress-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #636e72;
+        }
+
+        /* 返回顶部 */
+        .back-top {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 20px;
+            box-shadow: 0 4px 15px rgba(102,126,234,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s, transform 0.3s;
+            z-index: 99;
+        }
+        .back-top.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .back-top:hover {
+            transform: scale(1.1);
+        }
+
+        @media (max-width: 600px) {
+            .stats { grid-template-columns: repeat(2, 1fr); }
+            .info-grid { grid-template-columns: 1fr; }
+            .legend { gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 标题 -->
+        <div class="header">
+            <h1>🔥 27天减脂计划</h1>
+            <p>2026年4月1日 - 4月27日 | 早上HIIT + 中午跑步机爬坡</p>
+        </div>
+
+        <!-- 图例 -->
+        <div class="legend">
+            <div class="legend-item"><div class="legend-dot dot-hiit"></div>HIIT燃脂</div>
+            <div class="legend-item"><div class="legend-dot dot-strength"></div>力量训练</div>
+            <div class="legend-item"><div class="legend-dot dot-cardio"></div>有氧运动</div>
+            <div class="legend-item"><div class="legend-dot dot-rest"></div>休息日</div>
+            <div class="legend-item"><div class="legend-dot dot-cheat"></div>欺骗餐</div>
+            <div class="legend-item"><div class="legend-dot dot-final"></div>测量日</div>
+        </div>
+
+        <!-- 进度 -->
+        <div class="progress-bar">
+            <h3>📊 计划进度</h3>
+            <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-labels">
+                <span>Day 1</span>
+                <span id="progressText">点击日期开始</span>
+                <span>Day 27</span>
+            </div>
+        </div>
+
+        <!-- 日历 -->
+        <div class="calendar">
+            <div class="calendar-header">📅 2026年4月</div>
+            <div class="weekdays">
+                <div>周一</div>
+                <div>周二</div>
+                <div>周三</div>
+                <div>周四</div>
+                <div>周五</div>
+                <div>周六</div>
+                <div>周日</div>
+            </div>
+            <div class="days" id="calendarDays">
+                <!-- 日历格子由JS生成 -->
+            </div>
+        </div>
+
+        <!-- 详情面板 -->
+        <div class="detail-panel" id="detailPanel">
+            <div class="detail-header" id="detailHeader">
+                <span id="detailTitle"></span>
+                <button class="close-btn" onclick="closeDetail()">×</button>
+            </div>
+            <div class="detail-content" id="detailContent">
+                <!-- 详情内容由JS生成 -->
+            </div>
+        </div>
+
+        <!-- 提示 -->
+        <div class="tips-card">
+            <h3>📌 每日要点</h3>
+            <ul>
+                <li><b>早上 7:00/7:30</b>：力量日7:00起 / HIIT日7:30起（在家，25-30分钟）</li>
+                <li><b>10:30 加餐</b>：香蕉或全麦面包，为中午运动做准备</li>
+                <li><b>中午 12:00</b>：跑步机爬坡（公司健身房，40分钟）</li>
+                <li><b>晚餐 18:30</b>：水煮蛋+半个馒头+蔬菜，到家后不再进食</li>
+                <li><b>喝水</b>：全天2500ml以上</li>
+                <li><b>睡觉</b>：23:30上床，保证7.5小时睡眠</li>
+            </ul>
+        </div>
+    </div>
+
+    <button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+    <script>
+        // 每日数据
+        const dayData = {
+            1: {
+                date: "4月1日", weekday: "周三", week: 1,
+                type: "hiit", typeName: "HIIT+有氧",
+                calorie: 1300,
+                sleep: "23:30睡，7:30起",
+                morning: { title: "HIIT 25分钟", items: ["热身3分钟", "循环4组（30秒+15秒）：开合跳→高抬腿→深蹲→登山跑", "拉伸5分钟"] },
+                noon: { title: "跑步机爬坡 40分钟", items: ["坡度8-10，速度4.5-5.0", "不扶扶手，自然摆臂"] },
+                food: ["早餐：全麦面包2片 + 水煮蛋2个 + 牛奶", "加餐：香蕉1根", "午餐：公司盒饭（多夹菜和肉，米饭吃半份）", "晚餐：水煮蛋1个 + 半个馒头 + 黄瓜1根"]
+            },
+            2: {
+                date: "4月2日", weekday: "周四", week: 1,
+                type: "strength", typeName: "力量+有氧",
+                calorie: 1300,
+                sleep: "23:30睡，7:00起",
+                morning: { title: "力量训练 25分钟", items: ["深蹲 15次×4组", "弓步蹲 12次每腿×3组", "臀桥 20次×4组", "平板支撑 45秒×3组"] },
+                noon: { title: "跑步机爬坡 40分钟", items: ["坡度8-10，速度4.5-5.0"] },
+                food: ["早餐：燕麦50g + 水煮蛋1个 + 牛奶", "加餐：全麦面包1片", "午餐：公司盒饭（多夹菜和肉，米饭吃半份）", "晚餐：水煮蛋2个 + 半个馒头 + 小番茄"]
+            },
+            3: {
+                date: "4月3日", weekday: "周五", week: 1,
+                type: "hiit", typeName: "HIIT+有氧",
+                calorie: 1300,
+                sleep: "23:30睡，7:30起",
+                morning: { title: "HIIT 25分钟", items: ["循环5组：开合跳→高抬腿→波比跳→登山跑"] },
+                noon: { title: "跑步机爬坡 40分钟", items: ["坡度8-10，速度4.5-5.0"] },
+                food: ["早餐：小米粥1碗 + 水煮蛋2个", "加餐：苹果1个", "午餐：公司盒饭（多夹菜和肉，米饭吃半份）", "晚餐：水煮蛋1个 + 半个馒头 + 黄瓜1根"]
+            },
+            4: {
+                date: "4月4日", weekday: "周六", week: 1,
+                type: "rest", typeName: "休息日",
+                calorie: 1400,
+                sleep: "23:00睡，7:00起",
+                morning: { title: "休息", items: ["多睡会儿，恢复体力"] },
+                noon: { title: "轻松活动", items: ["轻松爬坡30分钟 或 散步", "坡度6，速度4"] },
+                food: ["早餐：蒸蛋羹2个 + 玉米1根 + 豆浆", "加餐：无糖酸奶", "午餐：三文鱼100g + 糙米80g + 蔬菜", "晚餐：清汤麻辣烫（只加菜+豆制品）"]
+            },
+            5: {
+                date: "4月5日", weekday: "周日", week: 1,
+                type: "strength", typeName: "力量+有氧",
+                calorie: 1300,
+                sleep: "周末自然醒",
+                morning: { title: "力量训练 30分钟", items: ["深蹲 15次×4组", "臀桥 20次×4组", "平板支撑 60秒×3组", "侧支撑 30秒×3组", "俯卧撑 10次×3组"] },
+                noon: { title: "户外快走 40分钟", items: ["心率120-140"] },
+                food: ["早餐：煎蛋卷（2蛋+蔬菜）+ 牛奶", "加餐：香蕉半根", "午餐：鸡胸肉150g + 藜麦饭80g + 蔬菜", "晚餐：清蒸鱼 + 蒜蓉油麦菜"]
+            },
+            6: {
+                date: "4月6日", weekday: "周一", week: 1,
+                type: "hiit", typeName: "HIIT+有氧",
+                calorie: 1300,
+                sleep: "23:30睡，7:30起",
+                morning: { title: "HIIT 30分钟", items: ["循环6组：开合跳→高抬腿→波比跳→登山跑→深蹲跳"] },
+                noon: { title: "户外快走 45分钟", items: ["心率110-130"] },
+                food: ["早餐：杂粮粥1碗 + 鸡蛋2个 + 凉拌木耳", "加餐：橙子半个", "午餐：公司盒饭（多夹菜和肉，米饭吃半份）", "晚餐：水煮蛋2个 + 半个馒头 + 拍黄瓜"]
+            },
+            7: {
+                date: "4月7日", weekday: "周二", week: 1,
+                type: "hiit", typeName: "HIIT+有氧·称重",
+                calorie: 1300,
+                sleep: "23:30睡，7:30起，空腹称重",
+                morning: { title: "HIIT 25分钟", items: ["循环5组：开合跳→深蹲跳→俯卧撑→高抬腿→波比跳"] },
+                noon: { title: "跑步机爬坡 40分钟", items: ["坡度8-10，速度4.5-5.0"] },
+                food: ["早餐：燕麦40g + 水煮蛋2个 + 黑咖啡", "加餐：全麦面包1片", "午餐：公司盒饭（多夹菜和肉，米饭吃半份）", "晚餐：水煮蛋1个 + 半个馒头 + 小番茄"]
+            },
+            8: {
+                date: "4月8日", weekday: "周三", week: 2,
+                type: "strength", typeName: "力量+有氧",
+                calorie: 1250,
+                sleep: "23:30睡，7:00起",
+                morning: { title: "力量训练 25分钟", items: ["深蹲 15次×4组", "弓步蹲 12次每腿×4组", "臀桥 20次×4组", "俯卧撑 12次×3组", "反向卷腹 15次×3组"] },
+                noon: { title: "跑步机爬坡 40分钟", items: ["坡度9-10，速度4.5-5.0"] },
+                food: ["早餐：全麦面包2片 + 水煮蛋2个 + 豆浆", "加餐：香蕉1根", "午餐：公司盒饭（多夹菜和肉，米饭吃半份）", "晚餐：水煮蛋2个 + 半个馒头 + 黄瓜1根"]
+            },
+            9: {
+                date: "4月9日", weekday: "周四", week: 2,
+                type: "hiit", typeName: "HIIT+有氧",
+                calorie: 1250,
+                sleep: "23:30睡，7:30起",
+                morning: { title: "HIIT 25分钟", items: ["循环6组：波比跳→登山跑→深蹲跳→俯卧撑→开合跳"] },
+                noon: { title: "跑步机爬坡 40分钟", items: ["坡度9-10，速度4.5-5.0"] },
+                food: ["早餐：燕麦40g + 牛奶 + 蓝莓", "加餐：苹果半个", "午餐：公司盒饭（多夹菜和肉，米饭吃半份）", "晚餐：水煮蛋1个 + 半个馒头 + 小番茄"]
+            },
+            10: {
+                date: "4月10日", weekday: "周五", week: 2,
+                type: "strength", typeName: "力量+有氧",
+                calorie: 1250,
+                sleep: "23:30睡，7:00起",
+                morning: { title: "力量训练 25分钟", items: ["深蹲 15次×5组", "臀推 15次×4组", "平板支撑 60秒×3组", "俄罗斯转体 20次×3组"] },
+                noon: { title: "跑步机爬坡 40分钟", items: ["坡度9-10，速度4.5-5.0"] },
+                food: ["早餐：煎蛋2个 + 红薯100g + 牛奶", "加餐：全麦面包1片", "午餐：公司盒饭（多夹菜和肉，米饭吃半份）", "晚餐：水煮蛋2个 + 半个馒头 + 拍黄瓜"]
+            },
+            11: {
+                date: "4月11日", weekday: "周六", week: 2,
+                type: "rest", typeName: "休息日",
+                calorie: 1350,
+                sleep: "23:00睡，7:00起",
+                morning: { title: "休息", items: ["多睡会儿"] },
+                noon: { title: "轻松活动", items: ["轻松爬坡30分钟 或 散步"] },
+                food: ["早餐：蒸蛋2个 + 玉米半根 + 豆浆", "加餐：无糖酸奶", "午餐：去皮鸡腿1个 + 糙米60g + 蔬菜", "晚餐：清汤冒菜（只加菜+肉）"]
+            },
+            12: {
+                date: "4月12日", weekday: "周日", week: 2,
+                type: "strength", typeName: "力量+有氧",
+                calorie: 1250,
+                sleep: "周末自然醒",
+                morning: { title: "力量训练 30分钟", items: ["深蹲/臀桥/平板支撑/俯卧撑 各4组"] },
+                noon: { title: "户外快走 40分钟", items: ["心率120-140"] },
+                food: ["早餐：燕麦40g + 水煮蛋2个 + 黑咖啡", "加餐：香蕉半根", "午餐：鸡胸肉150g + 红薯1个 + 蔬菜", "晚餐：清蒸鱼 + 凉拌黄瓜"]
+            },
+            13: {
+                date: "4月13日", weekday: "周一", week: 2,
+                type: "hiit", typeName: "HIIT+有氧",
+                calorie: 1250,
+                sleep: "23:30睡，7:30起",
+                morning: { title: "HIIT 30分钟", items: ["循环7组：开合跳→高抬腿→波比跳→俯卧撑→深蹲跳"] },
+                noon: { title: "户外快走 45分钟", items: ["心率110-130"] },
+                food: ["早餐：杂粮粥1碗 + 蛋白2个", "加餐：橙子半个", "午餐：公司盒饭（多夹菜和肉，米饭吃半份）", "晚餐：水煮蛋1个 + 半个馒头 + 黄瓜1根"]
+            },
+            14: {
+                date: "4月14日", weekday: "周二", week: 2,
+                type: "cheat", typeName: "欺骗餐·称重",
+                calorie: 1600,
+                sleep: "23:30睡，7:30起，空腹称重",
+                morning: { title: "轻松活动", items: ["轻松活动20分钟 或 休息"] },
+                noon: { title: "轻松爬坡", items: ["30分钟"] },
+                food: ["早餐：正常吃，燕麦+蛋+牛奶", "午餐：欺骗餐！想吃什么都可以，吃到8分饱", "晚餐：清淡，沙拉或蔬菜汤", "喝水：3000ml"]
+            },
+            15: {
+                date: "4月15日", weekday: "周三", week: 3,
+                type: "hiit", typeName: "HIIT+有氧",
+                calorie: 1200,
+                sleep: "23:30睡，7:30起",
+                morning: { title: "HIIT 30分钟", items: ["循环6组（35秒+10秒）：开合跳→高抬腿→波比跳→登山跑→深蹲跳"] },
+                noon: { title: "跑步机爬坡 45分钟", items: ["坡度10-12，速度4.5-5.0"] },
+                food: ["早餐：燕麦35g + 水煮蛋2个", "加餐：香蕉半根", "午餐：公司盒饭（多夹菜和肉，米饭吃半份）", "晚餐：水煮蛋1个 + 半个馒头 + 小番茄"]
+            },
+            16: {
+                date: "4月16日", weekday: "周四", week: 3,
+                type: "strength", typeName: "力量+有氧",
+                calorie: 1200,
+                sleep: "23:30睡，7:00起",
+                morning: { title: "力量训练 30分钟", items: ["深蹲 15次×5组", "弓步蹲 12次每腿×4组", "臀桥 20次×4组", "平板支撑 60秒×3组"] },
+                noon: { title: "跑步机爬坡 45分钟", items: ["坡度10-12，速度4.5-5.0"] },
+                food: ["早餐：全麦面包1片 + 煎蛋2个 + 黑咖啡", "加餐：苹果半个", "午餐：公司盒饭（多夹菜和肉，米饭吃半份）", "晚餐：水煮蛋2个 + 半个馒头 + 黄瓜1根"]
+            },
+            17: {
+                date: "4月17日", weekday: "周五", week: 3,
+                type: "hiit", typeName: "HIIT+有氧",
+                calorie: 1200,
+                sleep: "23:30睡，7:30起",
+                morning: { title: "HIIT 30分钟", items: ["循环7组：波比跳→登山跑→深蹲跳→俯卧撑→高抬腿"] },
+                noon: { title: "跑步机爬坡 45分钟", items: ["坡度10-12，速度4.5-5.0"] },
+                food: ["早餐：燕麦35g + 水煮蛋2个", "加餐：全麦面包1片", "午餐：公司盒饭（多夹菜和肉，米饭吃半份）", "晚餐：水煮蛋1个 + 半个馒头 + 小番茄"]
+            },
+            18: {
+                date: "4月18日", weekday: "周六", week: 3,
+                type: "rest", typeName: "休息日",
+                calorie: 1300,
+                sleep: "23:00睡，7:00起",
+                morning: { title: "休息", items: ["多睡会儿"] },
+                noon: { title: "轻松活动", items: ["轻松爬坡30分钟 或 散步"] },
+                food: ["早餐：蒸蛋2个 + 蒸南瓜150g", "加餐：无糖酸奶", "午餐：三文鱼100g + 糙米50g + 蔬菜", "晚餐：豆腐汤 + 拍黄瓜"]
+            },
+            19: {
+                date: "4月19日", weekday: "周日", week: 3,
+                type: "strength", typeName: "力量+有氧",
+                calorie: 1200,
+                sleep: "周末自然醒",
+                morning: { title: "力量训练 40分钟", items: ["深蹲 15次×5组", "硬拉 12次×4组", "臀推 15次×4组", "平板支撑 60秒×3组", "俯卧撑 12次×3组"] },
+                noon: { title: "户外快走 40分钟", items: ["心率120-140"] },
+                food: ["早餐：煎蛋卷（2蛋+蔬菜）+ 黑咖啡", "加餐：香蕉半根", "午餐：鸡胸肉150g + 紫薯100g + 蔬菜", "晚餐：清蒸虾 + 凉拌菠菜"]
+            },
+            20: {
+                date: "4月20日", weekday: "周一", week: 3,
+                type: "hiit", typeName: "HIIT+有氧",
+                calorie: 1200,
+                sleep: "23:30睡，7:30起",
+                morning: { title: "HIIT 35分钟", items: ["循环7组（35秒+10秒）：开合跳→高抬腿→波比跳→登山跑→深蹲跳"] },
+                noon: { title: "户外快走 45分钟", items: ["心率110-130"] },
+                food: ["早餐：燕麦30g + 蛋白粉1勺 + 水煮蛋1个", "加餐：苹果半个", "午餐：公司盒饭（多夹菜和肉，米饭吃半份）", "晚餐：水煮蛋2个 + 半个馒头 + 拍黄瓜"]
+            },
+            21: {
+                date: "4月21日", weekday: "周二", week: 3,
+                type: "hiit", typeName: "HIIT+有氧·称重",
+                calorie: 1200,
+                sleep: "23:30睡，7:30起，空腹称重",
+                morning: { title: "HIIT 30分钟", items: ["循环6组"] },
+                noon: { title: "跑步机爬坡 45分钟", items: ["坡度10-12，速度4.5-5.0"] },
+                food: ["早餐：全麦面包1片 + 水煮蛋2个", "加餐：黄瓜1根", "午餐：公司盒饭（多夹菜和肉，米饭吃半份）", "晚餐：水煮蛋1个 + 半个馒头 + 小番茄"]
+            },
+            22: {
+                date: "4月22日", weekday: "周三", week: 4,
+                type: "hiit", typeName: "HIIT+有氧",
+                calorie: 1150,
+                sleep: "23:30睡，7:30起",
+                morning: { title: "HIIT 30分钟", items: ["循环7组（35秒+10秒）：全力开合跳→全力波比跳→全力高抬腿→深蹲跳"] },
+                noon: { title: "跑步机爬坡 45分钟", items: ["坡度12，速度4.5-5.0"] },
+                food: ["早餐：燕麦30g + 水煮蛋2个", "加餐：香蕉半根", "午餐：公司盒饭（多夹菜和肉，米饭吃半份）", "晚餐：水煮蛋1个 + 半个馒头 + 黄瓜1根"]
+            },
+            23: {
+                date: "4月23日", weekday: "周四", week: 4,
+                type: "strength", typeName: "力量+有氧",
+                calorie: 1150,
+                sleep: "23:30睡，7:00起",
+                morning: { title: "力量训练 30分钟", items: ["深蹲 15次×5组", "弓步蹲 12次每腿×4组", "臀桥 20次×5组", "平板支撑 60秒×4组", "俯卧撑 15次×3组"] },
+                noon: { title: "跑步机爬坡 45分钟", items: ["坡度12，速度4.5-5.0"] },
+                food: ["早餐：水煮蛋2个 + 黑咖啡", "加餐：全麦面包1片", "午餐：公司盒饭（多夹菜和肉，米饭吃半份）", "晚餐：水煮蛋1个 + 半个馒头 + 小番茄"]
+            },
+            24: {
+                date: "4月24日", weekday: "周五", week: 4,
+                type: "hiit", typeName: "HIIT+有氧",
+                calorie: 1150,
+                sleep: "23:30睡，7:30起",
+                morning: { title: "HIIT 35分钟", items: ["循环8组"] },
+                noon: { title: "跑步机爬坡 45分钟", items: ["坡度12，速度4.5-5.0"] },
+                food: ["早餐：燕麦25g + 水煮蛋1个", "加餐：圣女果150g", "午餐：公司盒饭（多夹菜和肉，米饭吃半份）", "晚餐：水煮蛋2个 + 半个馒头 + 拍黄瓜"]
+            },
+            25: {
+                date: "4月25日", weekday: "周六", week: 4,
+                type: "strength", typeName: "力量+有氧",
+                calorie: 1150,
+                sleep: "23:30睡，6:15起",
+                morning: { title: "力量训练 30分钟", items: ["深蹲 15次×5组", "臀桥 20次×5组", "平板支撑 60秒×4组", "俯卧撑 15次×3组"] },
+                noon: { title: "跑步机爬坡 45分钟", items: ["坡度12，速度4.5-5.0"] },
+                food: ["早餐：全麦面包1片 + 煎蛋1个", "加餐：黄瓜1根", "午餐：公司盒饭（多夹菜和肉，米饭吃半份）", "晚餐：水煮蛋1个 + 半个馒头 + 小番茄"]
+            },
+            26: {
+                date: "4月26日", weekday: "周日", week: 4,
+                type: "hiit", typeName: "HIIT+有氧",
+                calorie: 1150,
+                sleep: "周末自然醒",
+                morning: { title: "HIIT 35分钟", items: ["循环8组"] },
+                noon: { title: "户外快走 45分钟", items: ["心率120-140"] },
+                food: ["早餐：燕麦25g + 水煮蛋2个", "加餐：香蕉半根", "午餐：瘦牛肉120g + 糙米40g + 蔬菜", "晚餐：清蒸鱼 + 蔬菜300g"]
+            },
+            27: {
+                date: "4月27日", weekday: "周一", week: 4,
+                type: "final", typeName: "🎉测量日",
+                calorie: 0,
+                sleep: "23:00睡，7:00起",
+                morning: { title: "轻松活动", items: ["或休息"] },
+                noon: { title: "🎊 恭喜完成！", items: ["你做到了！"] },
+                food: ["早上：空腹称重、测体脂、拍对比照", "早餐：正常健康早餐", "午餐：可以吃顿好的犒劳自己！", "晚餐：清淡为主"]
+            }
+        };
+
+        // 完成状态
+        function getCompleted() {
+            try { return JSON.parse(localStorage.getItem('diet_completed') || '{}'); } catch(e) { return {}; }
+        }
+
+        // 运动动作勾选
+        function getExChecked() {
+            try { return JSON.parse(localStorage.getItem('diet_ex_checked') || '{}'); } catch(e) { return {}; }
+        }
+        function toggleEx(key, el) {
+            const checked = getExChecked();
+            if (checked[key]) {
+                delete checked[key];
+                el.classList.remove('done');
+            } else {
+                checked[key] = true;
+                el.classList.add('done');
+            }
+            localStorage.setItem('diet_ex_checked', JSON.stringify(checked));
+        }
+        function toggleComplete(day, e) {
+            e.stopPropagation();
+            e.preventDefault();
+            const completed = getCompleted();
+            const btn = e.currentTarget;
+            const cell = btn.parentElement;
+            if (completed[day]) {
+                delete completed[day];
+                cell.classList.remove('done');
+                btn.textContent = '';
+            } else {
+                completed[day] = true;
+                cell.classList.add('done');
+                btn.textContent = '✓';
+            }
+            localStorage.setItem('diet_completed', JSON.stringify(completed));
+            updateProgress();
+        }
+        function updateProgress() {
+            const completed = getCompleted();
+            const count = Object.keys(completed).length;
+            const progress = (count / 27 * 100).toFixed(1);
+            document.getElementById('progressFill').style.width = progress + '%';
+            document.getElementById('progressText').textContent = `已完成 ${count}/27 天 - ${progress}%`;
+        }
+
+        // 生成日历
+        function generateCalendar() {
+            const container = document.getElementById('calendarDays');
+            container.innerHTML = '';
+            const completed = getCompleted();
+
+            // 4月1日是周三，需要空格
+            const emptyCells = 2; // 周一、周二各空1格
+
+            for (let i = 0; i < emptyCells; i++) {
+                const empty = document.createElement('div');
+                empty.className = 'day-cell empty';
+                container.appendChild(empty);
+            }
+
+            for (let day = 1; day <= 27; day++) {
+                const data = dayData[day];
+                const cell = document.createElement('div');
+                cell.className = `day-cell ${data.type}${completed[day] ? ' done' : ''}`;
+                cell.innerHTML = `
+                    <span class="week">W${data.week}</span>
+                    <span class="date">${day}</span>
+                    <span class="type">${data.typeName.split('·')[0]}</span>
+                    <button class="check-btn" onclick="toggleComplete(${day}, event)">${completed[day] ? '✓' : ''}</button>
+                `;
+                cell.onclick = () => showDetail(day);
+                container.appendChild(cell);
+            }
+
+            // 剩余空白
+            const remaining = 7 - ((emptyCells + 27) % 7);
+            if (remaining < 7) {
+                for (let i = 0; i < remaining; i++) {
+                    const empty = document.createElement('div');
+                    empty.className = 'day-cell empty';
+                    container.appendChild(empty);
+                }
+            }
+        }
+
+        // 显示详情
+        let currentDay = 0;
+        function showDetail(day) {
+            currentDay = day;
+            const data = dayData[day];
+
+            // 更新进度
+            const progress = (day / 27 * 100).toFixed(1);
+            document.getElementById('progressFill').style.width = progress + '%';
+            document.getElementById('progressText').textContent = `Day ${day} - ${progress}%`;
+
+            // 更新日历选中状态
+            document.querySelectorAll('.day-cell').forEach(cell => cell.classList.remove('active'));
+            document.querySelectorAll('.day-cell')[day].classList.add('active');
+
+            // 更新标题
+            document.getElementById('detailHeader').className = `detail-header ${data.type}`;
+            document.getElementById('detailTitle').textContent = `${data.date} ${data.weekday} · ${data.typeName}`;
+
+            // 生成内容
+            const isWeekday = !['周六','周日'].includes(data.weekday);
+            const isStrength = data.type === 'strength';
+            const isHiit = data.type === 'hiit';
+            const isRest = data.type === 'rest';
+            const isCheat = data.type === 'cheat';
+            const isFinal = data.type === 'final';
+
+            // 构建时间线
+            const tl = [];
+            if (isWeekday && (isHiit || isStrength)) {
+                const wake = isStrength ? '7:00' : '7:30';
+                const exStart = isStrength ? '7:05' : '7:35';
+                const shower = isStrength ? '7:35' : '8:00';
+                const bfast = isStrength ? '7:55' : '8:20';
+                tl.push({ time: wake, icon: '⏰', title: '起床', sub: data.sleep.includes('称重') ? '空腹称重' : '', cls: 'rest-item' });
+                tl.push({ time: exStart, icon: '💪', title: data.morning.title, items: data.morning.items, exKey: day+'_m', cls: 'exercise' });
+                tl.push({ time: shower, icon: '🚿', title: '洗澡', sub: '15-20分钟', cls: 'rest-item' });
+                tl.push({ time: bfast, icon: '🍳', title: data.food[0] || '', sub: '', cls: 'food' });
+                tl.push({ time: '9:00', icon: '🚶', title: '出门上班', sub: '', cls: '' });
+                if (data.food[1]) tl.push({ time: '10:30', icon: '🍌', title: data.food[1], sub: '', cls: 'food' });
+                tl.push({ time: '12:00', icon: '🏃', title: data.noon.title, items: data.noon.items, exKey: day+'_n', cls: 'exercise' });
+                if (data.food[2]) tl.push({ time: '12:45', icon: '🍱', title: data.food[2], sub: '', cls: 'food' });
+                if (data.food[3]) tl.push({ time: '18:30', icon: '🍽️', title: data.food[3], sub: '', cls: 'food' });
+                tl.push({ time: '22:30', icon: '🏠', title: '到家', sub: '不再进食，只能喝水', cls: 'rest-item' });
+                tl.push({ time: '23:30', icon: '😴', title: '睡觉', sub: '', cls: 'rest-item' });
+            } else if (isWeekday && isCheat) {
+                tl.push({ time: '7:30', icon: '⏰', title: '起床', sub: data.sleep.includes('称重') ? '空腹称重' : '', cls: 'rest-item' });
+                tl.push({ time: '8:00', icon: '🧘', title: data.morning.title, items: data.morning.items, exKey: day+'_m', cls: 'exercise' });
+                if (data.food[0]) tl.push({ time: '8:30', icon: '🍳', title: data.food[0], sub: '', cls: 'food' });
+                tl.push({ time: '12:00', icon: '🏃', title: data.noon.title, items: data.noon.items, exKey: day+'_n', cls: 'exercise' });
+                if (data.food[1]) tl.push({ time: '12:45', icon: '🎉', title: data.food[1], sub: '', cls: 'food' });
+                if (data.food[2]) tl.push({ time: '17:30', icon: '🍽️', title: data.food[2], sub: '', cls: 'food' });
+                if (data.food[3]) tl.push({ time: '', icon: '💧', title: data.food[3], sub: '', cls: 'food' });
+                tl.push({ time: '23:30', icon: '😴', title: '睡觉', sub: '', cls: 'rest-item' });
+            } else if (isFinal) {
+                tl.push({ time: '7:00', icon: '⏰', title: '起床', sub: '', cls: 'rest-item' });
+                data.food.forEach(f => tl.push({ time: '', icon: '🎊', title: f, sub: '', cls: 'food' }));
+                tl.push({ time: '', icon: '🏃', title: data.noon.title, items: data.noon.items, exKey: day+'_n', cls: 'exercise' });
+            } else {
+                // 周末/休息日
+                tl.push({ time: '', icon: '⏰', title: '起床', sub: data.sleep, cls: 'rest-item' });
+                tl.push({ time: '', icon: isRest ? '😴' : '💪', title: data.morning.title, items: data.morning.items, exKey: day+'_m', cls: isRest ? 'rest-item' : 'exercise' });
+                if (data.food[0]) tl.push({ time: '', icon: '🍳', title: data.food[0], sub: '', cls: 'food' });
+                if (data.food[1]) tl.push({ time: '', icon: '🍌', title: data.food[1], sub: '', cls: 'food' });
+                tl.push({ time: '', icon: '🏃', title: data.noon.title, items: data.noon.items, exKey: day+'_n', cls: 'exercise' });
+                if (data.food[2]) tl.push({ time: '', icon: '🍱', title: data.food[2], sub: '', cls: 'food' });
+                if (data.food[3]) tl.push({ time: '', icon: '🍽️', title: data.food[3], sub: '', cls: 'food' });
+                tl.push({ time: '23:00', icon: '😴', title: '睡觉', sub: '到家后不再进食，只能喝水', cls: 'rest-item' });
+            }
+
+            let html = `
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="label">热量</div>
+                        <div class="value">${data.calorie > 0 ? data.calorie + 'kcal' : '正常饮食'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="label">第${data.week}周</div>
+                        <div class="value">${data.week === 1 ? '适应期' : data.week === 2 ? '燃脂期' : data.week === 3 ? '突破期' : '冲刺期'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="label">类型</div>
+                        <div class="value">${data.typeName}</div>
+                    </div>
+                </div>
+                <div class="timeline">
+                    ${tl.map(item => {
+                        const exChecked = item.exKey ? getExChecked() : {};
+                        return `
+                        <div class="tl-item ${item.cls}">
+                            <span class="tl-time">${item.time}</span>
+                            <div class="tl-title">${item.icon} ${item.title}</div>
+                            ${item.items ? `<ul class="tl-detail">${item.items.map((it, idx) => {
+                                const key = item.exKey ? item.exKey + '_' + idx : '';
+                                const isDone = key && exChecked[key];
+                                return `<li class="${isDone ? 'done' : ''}" ${key ? `onclick="toggleEx('${key}', this)"` : ''}>${it}</li>`;
+                            }).join('')}</ul>` : ''}
+                            ${item.sub ? `<div class="tl-sub">${item.sub}</div>` : ''}
+                        </div>`;
+                    }).join('')}
+                </div>
+            `;
+
+            document.getElementById('detailContent').innerHTML = html;
+            document.getElementById('detailPanel').classList.add('show');
+
+            // 滚动到详情
+            document.getElementById('detailPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function closeDetail() {
+            document.getElementById('detailPanel').classList.remove('show');
+        }
+
+        // 初始化
+        generateCalendar();
+        updateProgress();
+
+        // 返回顶部按钮显隐
+        window.addEventListener('scroll', function() {
+            document.getElementById('backTop').classList.toggle('show', window.scrollY > 300);
+        });
+    </script>
+</body>
+</html>
